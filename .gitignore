@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+*.log
+backend/uploads/documents/*
+backend/uploads/avatars/*
+!backend/uploads/documents/.gitkeep
+!backend/uploads/avatars/.gitkeep
