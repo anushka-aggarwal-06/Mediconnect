@@ -1,0 +1,1 @@
+Note: document upload (multipart) is easiest in Postman: POST {{baseUrl}}/documents, Body -> form-data: title (text), file (File), appointment (text, optional).
