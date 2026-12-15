@@ -8,6 +8,10 @@ import DoctorDetailPage from '../pages/DoctorDetailPage';
 import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
 import NotFound from '../pages/NotFound';
+import VideoConsult from '../pages/VideoConsult';
+import VerifyPrescription from '../pages/VerifyPrescription';
+import PatientRecords from '../pages/patient/PatientRecords';
+import AdminAuditLogs from '../pages/admin/AdminAuditLogs';
 import ProfilePage from '../pages/ProfilePage';
 import PatientDashboard from '../pages/patient/PatientDashboard';
 import PatientAppointments from '../pages/patient/PatientAppointments';
@@ -32,14 +36,18 @@ export default function AppRoutes() {
         <Route path="doctors/:id" element={<DoctorDetailPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
+        <Route path="verify" element={<VerifyPrescription />} />
+        <Route path="verify/:code" element={<VerifyPrescription />} />
       </Route>
 
       <Route path="/app" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
         <Route index element={<RoleRedirect />} />
+        <Route path="consult/:id" element={<VideoConsult />} />
         <Route path="patient" element={<RoleGuard role="patient" />}>
           <Route index element={<PatientDashboard />} />
           <Route path="appointments" element={<PatientAppointments />} />
           <Route path="documents" element={<PatientDocuments />} />
+          <Route path="records" element={<PatientRecords />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
         <Route path="doctor" element={<RoleGuard role="doctor" />}>
@@ -54,6 +62,7 @@ export default function AppRoutes() {
           <Route path="doctors" element={<AdminDoctors />} />
           <Route path="users" element={<AdminUsers />} />
           <Route path="appointments" element={<AdminAppointments />} />
+          <Route path="audit" element={<AdminAuditLogs />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
         <Route path="*" element={<Navigate to="/app" replace />} />
