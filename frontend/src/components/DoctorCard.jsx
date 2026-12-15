@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import Avatar from './ui/Avatar';
-import { rupees } from '../utils/format';
+import { formatDate, formatTime, rupees } from '../utils/format';
 
-// REUSABLE COMPONENT: "doctor" PROP se data aata hai. Home aur Doctors page dono use karte hain.
+// REUSABLE COMPONENT: data arrives through the "doctor" PROP. Home and Doctors page both use it.
 export default function DoctorCard({ doctor }) {
+  const next = doctor.nextAvailable;
   return (
     <div className="card h-100 doctor-card">
       <div className="card-body d-flex flex-column">
@@ -17,8 +18,11 @@ export default function DoctorCard({ doctor }) {
         <p className="text-muted small flex-grow-1 mb-3">{doctor.bio || 'Experienced specialist.'}</p>
         <ul className="list-unstyled small mb-3">
           <li><i className="bi bi-hospital me-2 text-primary" />{doctor.hospital}</li>
+          {doctor.city && <li><i className="bi bi-geo-alt me-2 text-primary" />{doctor.city}</li>}
+          {doctor.languages?.length > 0 && <li><i className="bi bi-translate me-2 text-primary" />{doctor.languages.join(', ')}</li>}
           <li><i className="bi bi-mortarboard me-2 text-primary" />{doctor.experience} years experience</li>
-          <li><i className="bi bi-star-fill me-2 text-warning" />{doctor.rating} rating</li>
+          <li><i className="bi bi-star-fill me-2 text-warning" />{doctor.rating}{doctor.ratingCount > 0 && <span className="text-muted"> ({doctor.ratingCount} reviews)</span>}</li>
+          <li data-testid="next-available"><i className="bi bi-clock me-2 text-success" />{next ? <span>Next: <strong>{formatDate(next.date).split(',')[0]} {formatTime(next.time)}</strong></span> : <span className="text-muted">No free slot in 2 weeks</span>}</li>
         </ul>
         <div className="d-flex justify-content-between align-items-center">
           <strong className="fs-5">{rupees(doctor.fee)}</strong>

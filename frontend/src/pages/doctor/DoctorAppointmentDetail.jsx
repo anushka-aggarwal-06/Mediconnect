@@ -11,6 +11,8 @@ import StatusBadge from '../../components/ui/StatusBadge';
 import Avatar from '../../components/ui/Avatar';
 import FormField from '../../components/ui/FormField';
 import PrescriptionView from '../../components/PrescriptionView';
+import MedicineInput from '../../components/MedicineInput';
+import * as recordService from '../../services/recordService';
 import Spinner from '../../components/ui/Spinner';
 import ErrorAlert from '../../components/ui/ErrorAlert';
 
@@ -22,6 +24,7 @@ export default function DoctorAppointmentDetail() {
   const toast = useToast();
   const appt = useFetch(() => appointmentService.get(id), [id]);
   const docs = useFetch(() => appointmentService.documents(id), [id]);
+  const summary = useFetch(() => appt.data ? recordService.patientSummary(appt.data.patient.id) : Promise.resolve(null), [appt.data?.patient?.id]); // audited on the server
   const [notes, setNotes] = useState(null);
   const [rx, setRx] = useState({ diagnosis: '', advice: '', medicines: [blank()] });
   const [rxErrors, setRxErrors] = useState([]);
@@ -55,7 +58,7 @@ export default function DoctorAppointmentDetail() {
 
   return (
     <>
-      <PageHeader title="Appointment details" subtitle={`${formatDate(a.date)} at ${formatTime(a.slot)}`}><Link to="/app/doctor/appointments" className="btn btn-outline-secondary"><i className="bi bi-arrow-left me-1" />Back</Link></PageHeader>
+      <PageHeader title="Appointment details" subtitle={`${formatDate(a.date)} at ${formatTime(a.slot)}`}>{a.status === 'confirmed' && a.mode === 'video' && a.roomId && <Link to={`/app/consult/${a.id}`} className="btn btn-success"><i className="bi bi-camera-video me-1" />Start video call</Link>}<Link to="/app/doctor/appointments" className="btn btn-outline-secondary"><i className="bi bi-arrow-left me-1" />Back</Link></PageHeader>
       <div className="row g-4">
         <div className="col-lg-5">
           <div className="card mb-4"><div className="card-body">
@@ -64,7 +67,18 @@ export default function DoctorAppointmentDetail() {
               <div><div className="fw-semibold fs-5">{a.patient.name}</div><div className="small text-muted">{a.patient.email}</div><div className="small text-muted">{a.patient.phone || 'No phone provided'}</div></div></div>
             <h6 className="text-muted text-uppercase small mt-4">Visit</h6>
             <p className="mb-1"><StatusBadge status={a.status} /></p>
-            <p className="mb-0"><strong>Reason:</strong> {a.reason}</p>
+            <p className="mb-1"><strong>Reason:</strong> {a.reason}</p>
+            <p className="mb-0 small text-muted">{a.mode === 'video' ? 'Video consultation' : 'In-person'} · {a.paymentStatus === 'paid' ? `Paid ₹${a.fee}` : 'Pay at clinic'}</p>
+          </div></div>
+          <div className="card mb-4"><div className="card-body">
+            <h6 className="mb-2"><i className="bi bi-shield-lock me-1 text-primary" />Patient health summary</h6>
+            {summary.loading ? <Spinner small text="" /> : !summary.data ? <p className="small text-muted mb-0">Not available.</p> : (
+              <ul className="list-unstyled small mb-0">
+                <li><strong>Blood group:</strong> {summary.data.bloodGroup || 'not recorded'}</li>
+                <li><strong>Allergies:</strong> {summary.data.allergies.length ? summary.data.allergies.map((x) => `${x.name} (${x.severity})`).join(', ') : 'none recorded'}</li>
+                <li><strong>Conditions:</strong> {summary.data.conditions.length ? summary.data.conditions.map((x) => x.name).join(', ') : 'none recorded'}</li>
+                <li className="text-muted mt-1">This access is recorded in the audit log.</li>
+              </ul>)}
           </div></div>
           <div className="card"><div className="card-body">
             <h6 className="mb-3">Patient documents for this visit</h6>
@@ -89,14 +103,14 @@ export default function DoctorAppointmentDetail() {
           </div></div>
           <div className="card"><div className="card-body">
             <h6 className="mb-3">Prescription</h6>
-            {a.prescription ? <PrescriptionView prescription={a.prescription} /> : !['confirmed', 'completed'].includes(a.status) ? <p className="text-muted mb-0">Accept the appointment to write a prescription.</p> : (
+            {a.prescription ? <><PrescriptionView prescription={a.prescription} /><button className="btn btn-sm btn-outline-primary mt-2" onClick={() => appointmentService.downloadPrescription(a).catch((err) => toast.error(getErrorMessage(err)))}><i className="bi bi-file-earmark-pdf me-1" />Download signed PDF</button></> : !['confirmed', 'completed'].includes(a.status) ? <p className="text-muted mb-0">Accept the appointment to write a prescription.</p> : (
               <form onSubmit={submitRx} noValidate>
                 {rxErrors.length > 0 && <div className="alert alert-danger py-2">{rxErrors.join('. ')}</div>}
                 <FormField label="Diagnosis" id="diagnosis" value={rx.diagnosis} onChange={(e) => setRx({ ...rx, diagnosis: e.target.value })} />
                 <label className="form-label fw-medium">Medicines</label>
                 {rx.medicines.map((m, i) => (
                   <div className="row g-2 mb-2" key={i}>
-                    <div className="col-5"><input className="form-control" placeholder="Name" aria-label={`Medicine ${i + 1} name`} value={m.name} onChange={(e) => updateMed(i, 'name', e.target.value)} /></div>
+                    <div className="col-5"><MedicineInput id={`med-${i}`} placeholder="Name (type to search)" aria-label={`Medicine ${i + 1} name`} value={m.name} onChange={(v) => updateMed(i, 'name', v)} onPick={(med) => !m.dosage && updateMed(i, 'dosage', med.defaultDosage)} /></div>
                     <div className="col-3"><input className="form-control" placeholder="Dosage" aria-label={`Medicine ${i + 1} dosage`} value={m.dosage} onChange={(e) => updateMed(i, 'dosage', e.target.value)} /></div>
                     <div className="col-3"><input className="form-control" placeholder="Duration" aria-label={`Medicine ${i + 1} duration`} value={m.duration} onChange={(e) => updateMed(i, 'duration', e.target.value)} /></div>
                     <div className="col-1">{rx.medicines.length > 1 && <button type="button" className="btn btn-outline-danger" aria-label="Remove medicine" onClick={() => setRx({ ...rx, medicines: rx.medicines.filter((_, idx) => idx !== i) })}>×</button>}</div>

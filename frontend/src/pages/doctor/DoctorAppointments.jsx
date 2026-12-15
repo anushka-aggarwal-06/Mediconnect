@@ -39,6 +39,7 @@ export default function DoctorAppointments() {
         <>
           <AppointmentTable appointments={data.appointments} role="doctor" renderActions={(a) => (
             <>
+              {a.status === 'confirmed' && a.mode === 'video' && a.roomId && <Link className="btn btn-sm btn-success" to={`/app/consult/${a.id}`}><i className="bi bi-camera-video me-1" />Start</Link>}
               {a.status === 'pending' && <><button className="btn btn-sm btn-success" onClick={() => quick(a, 'confirmed')}>Accept</button>
                 <button className="btn btn-sm btn-outline-danger" onClick={() => setPendingAction({ appt: a, status: 'rejected' })}>Reject</button></>}
               {a.status === 'confirmed' && <><button className="btn btn-sm btn-outline-success" onClick={() => setPendingAction({ appt: a, status: 'completed' })}>Mark complete</button>

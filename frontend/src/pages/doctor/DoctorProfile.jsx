@@ -10,10 +10,10 @@ import ProfilePage from '../ProfilePage';
 function ProfessionalForm() {
   const toast = useToast();
   const { data, loading } = useFetch(() => doctorService.myProfile(), []);
-  const [form, setForm] = useState({ specialization: '', hospital: '', experience: '', fee: '', bio: '' });
+  const [form, setForm] = useState({ specialization: '', hospital: '', experience: '', fee: '', bio: '', qualifications: '', regNumber: '', city: '', languages: '' });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
-  useEffect(() => { if (data) setForm({ specialization: data.specialization, hospital: data.hospital, experience: data.experience, fee: data.fee, bio: data.bio || '' }); }, [data]);
+  useEffect(() => { if (data) setForm({ specialization: data.specialization, hospital: data.hospital, experience: data.experience, fee: data.fee, bio: data.bio || '', qualifications: data.qualifications || '', regNumber: data.regNumber || '', city: data.city || '', languages: (data.languages || []).join(', ') }); }, [data]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -38,6 +38,10 @@ function ProfessionalForm() {
         <div className="col-md-6"><FormField label="Hospital / clinic" id="d-hosp" value={form.hospital} error={errors.hospital} onChange={set('hospital')} /></div>
         <div className="col-md-6"><FormField label="Experience (years)" id="d-exp" type="number" min="0" max="60" value={form.experience} error={errors.experience} onChange={set('experience')} /></div>
         <div className="col-md-6"><FormField label="Consultation fee (₹)" id="d-fee" type="number" min="0" value={form.fee} error={errors.fee} onChange={set('fee')} /></div>
+        <div className="col-md-6"><FormField label="Qualifications" id="d-qual" value={form.qualifications} onChange={set('qualifications')} placeholder="MBBS, MD" /></div>
+        <div className="col-md-6"><FormField label="Medical council reg. number" id="d-reg" value={form.regNumber} onChange={set('regNumber')} hint="Printed on your signed prescriptions" /></div>
+        <div className="col-md-6"><FormField label="City" id="d-city" value={form.city} onChange={set('city')} /></div>
+        <div className="col-md-6"><FormField label="Languages" id="d-lang" value={form.languages} onChange={set('languages')} hint="Comma separated, e.g. English, Hindi" /></div>
       </div>
         <FormField label="About you" id="d-bio" as="textarea" rows="3" maxLength="500" value={form.bio} onChange={set('bio')} hint="Shown on your public profile (max 500 characters)" />
         <button className="btn btn-primary" disabled={saving}>{saving ? 'Saving...' : 'Save professional details'}</button>
