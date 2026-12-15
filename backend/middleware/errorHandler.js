@@ -3,6 +3,7 @@ const { AppError, NotFoundError } = require('../utils/errors');
 exports.notFound = (req, res, next) => next(new NotFoundError(`Route not found: ${req.method} ${req.originalUrl}`));
 
 // CENTRALIZED ERROR HANDLER (4 arguments). Mongoose, JWT, Multer, JSON parse sab ke errors ek format me.
+const logger = require('../config/logger');
 exports.errorHandler = (err, req, res, next) => { // eslint-disable-line no-unused-vars
   let status = err.statusCode || 500;
   let message = err.message;
@@ -20,7 +21,7 @@ exports.errorHandler = (err, req, res, next) => { // eslint-disable-line no-unus
   } else if (err.name === 'MulterError') {
     status = 400; message = err.code === 'LIMIT_FILE_SIZE' ? 'File is too large' : err.message;
   } else if (!(err instanceof AppError) && status === 500) {
-    console.error(err);
+    logger.error('unhandled_error', { requestId: req.id, method: req.method, url: req.originalUrl, message: err.message, stack: err.stack });
     message = 'Something went wrong on the server';
     details = undefined;
   }
