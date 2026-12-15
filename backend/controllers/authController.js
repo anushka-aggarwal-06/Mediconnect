@@ -5,6 +5,7 @@ const { signToken } = require('../utils/token');
 const { UnauthorizedError, ForbiddenError, BadRequestError } = require('../utils/errors');
 const { User, Doctor } = require('../models');
 const { UPLOAD_DIR } = require('../config/env');
+const audit = require('../services/auditService');
 
 const respond = (res, status, user) => res.status(status).json({ success: true, token: signToken(user), user });
 
@@ -20,8 +21,12 @@ exports.login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
   if (!email || !password) throw new BadRequestError('Validation failed', ['Email and password are required']);
   const user = await User.findByEmailWithPassword(email);
-  if (!user || !(await user.comparePassword(password))) throw new UnauthorizedError('Invalid email or password'); // same message dono case me
+  if (!user || !(await user.comparePassword(password))) {
+    await audit.record(req, 'auth.login.failed', 'user', user ? user.id : '', { email: String(email).toLowerCase().slice(0, 80) });
+    throw new UnauthorizedError('Invalid email or password'); // same message in both cases (no user enumeration)
+  }
   if (!user.isActive) throw new ForbiddenError('This account has been deactivated');
+  await audit.record({ ...req, user, ip: req.ip, headers: req.headers }, 'auth.login', 'user', user.id);
   respond(res, 200, user);
 });
 
