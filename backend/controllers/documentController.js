@@ -4,6 +4,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const { BadRequestError, NotFoundError, ForbiddenError } = require('../utils/errors');
 const { parsePagination, buildMeta } = require('../utils/pagination');
 const { MedicalDocument, Appointment, Doctor } = require('../models');
+const audit = require('../services/auditService');
 
 // POST /api/documents  (multipart: file, title, appointment?)
 exports.upload = asyncHandler(async (req, res) => {
@@ -17,8 +18,9 @@ exports.upload = asyncHandler(async (req, res) => {
     }
     const doc = await MedicalDocument.create({
       patient: req.user._id, appointment: appointment || null, title: title || req.file.originalname,
-      originalName: req.file.originalname, filename: req.file.filename, mimeType: req.file.mimetype, size: req.file.size,
+      originalName: req.file.originalname, filename: req.file.filename, mimeType: req.file.mimetype, size: req.file.size, uploadedBy: req.user._id,
     });
+    await audit.record(req, 'document.upload', 'document', doc.id);
     res.status(201).json({ success: true, document: doc });
   } catch (err) { await removeFile(); throw err; } // validation fail => uploaded file bhi hata do
 });
@@ -48,8 +50,10 @@ async function canAccess(user, doc) {
 exports.download = asyncHandler(async (req, res) => {
   const doc = await MedicalDocument.findById(req.params.id);
   if (!doc) throw new NotFoundError('Document not found');
-  if (!(await canAccess(req.user, doc))) throw new ForbiddenError('You cannot access this document');
-  res.download(doc.filePath, doc.originalName);
+  const allowed = await canAccess(req.user, doc);
+  await audit.record(req, allowed ? 'document.download' : 'document.download.denied', 'document', doc.id, { owner: String(doc.patient) });
+  if (!allowed) throw new ForbiddenError('You cannot access this document');
+  res.download(doc.filePath, doc.originalName); // streams the file with fs under the hood
 });
 
 // DELETE /api/documents/:id
@@ -57,6 +61,7 @@ exports.remove = asyncHandler(async (req, res) => {
   const doc = await MedicalDocument.findById(req.params.id);
   if (!doc) throw new NotFoundError('Document not found');
   if (req.user.role !== 'admin' && !doc.patient.equals(req.user._id)) throw new ForbiddenError('This is not your document');
-  await doc.deleteOne(); // pre('deleteOne') hook disk se file hatata hai
+  await audit.record(req, 'document.delete', 'document', doc.id);
+  await doc.deleteOne(); // pre('deleteOne') hook removes the file from disk
   res.json({ success: true, message: 'Document deleted' });
 });

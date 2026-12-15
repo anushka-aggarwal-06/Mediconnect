@@ -11,3 +11,7 @@ export const updateMyAvailability = (availability) => api.put('/doctors/me/avail
 export const create = (body) => api.post('/doctors', body).then((r) => r.data.doctor);
 export const update = (id, body) => api.put(`/doctors/${id}`, body).then((r) => r.data.doctor);
 export const remove = (id) => api.delete(`/doctors/${id}`).then((r) => r.data);
+export const filters = () => api.get('/doctors/filters').then((r) => r.data);
+export const reviews = (id, params) => api.get(`/doctors/${id}/reviews`, { params }).then((r) => r.data);
+export const updateMySchedule = (body) => api.put('/doctors/me/schedule', body).then((r) => r.data);
+export const earnings = () => api.get('/doctors/me/earnings').then((r) => r.data);

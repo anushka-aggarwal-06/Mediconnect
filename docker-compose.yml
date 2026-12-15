@@ -1,0 +1,49 @@
+# One command starts the whole platform:   docker compose up --build
+#   frontend (nginx :8080) -> gateway -> api (Express + Socket.io) -> MongoDB + Redis;  notification microservice registers itself.
+# Optional TURN relay for video calls across networks:   docker compose --profile turn up --build
+services:
+  mongo:
+    image: mongo:7
+    volumes: [mongo-data:/data/db]
+    healthcheck: { test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"], interval: 10s, timeout: 5s, retries: 10 }
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 10s, timeout: 3s, retries: 10 }
+
+  api:
+    build: ./backend
+    env_file: [.env.docker]
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://mongo:27017/mediconnect
+      REDIS_URL: redis://redis:6379
+      NOTIFY_SERVICE_URL: http://gateway:8080
+      CLIENT_URL: http://localhost:8080
+      PUBLIC_URL: http://localhost:8080
+    volumes: [uploads:/app/uploads, logs:/app/logs]
+    depends_on: { mongo: { condition: service_healthy }, redis: { condition: service_healthy } }
+
+  notification:
+    build: ./notification-service
+    environment: { GATEWAY_URL: "http://gateway:8080", SELF_URL: "http://notification:6001" }
+
+  gateway:
+    build: ./gateway
+    environment: { SERVICES: "api=http://api:5001" }       # the notification service registers itself (service discovery)
+    depends_on: [api]
+
+  frontend:
+    build: ./frontend
+    ports: ["8080:80"]
+    depends_on: [gateway]
+
+  # coturn: TURN/STUN relay. Needed in production so video works behind strict NATs.
+  turn:
+    profiles: ["turn"]
+    image: coturn/coturn:4.6
+    network_mode: host
+    command: ["-n", "--lt-cred-mech", "--fingerprint", "--realm=mediconnect", "--use-auth-secret", "--static-auth-secret=${TURN_SECRET:-change-me}", "--no-cli", "--min-port=49160", "--max-port=49200"]
+
+volumes: { mongo-data: {}, uploads: {}, logs: {} }

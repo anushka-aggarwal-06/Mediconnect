@@ -35,3 +35,6 @@ export function getErrorMessage(err) {
 export const getFieldErrors = (err) => err.response?.data?.errors || [];
 
 export default api;
+
+// Socket.io server URL (video consultation). Empty = same origin; the Vite proxy forwards /socket.io in development.
+export const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || '';

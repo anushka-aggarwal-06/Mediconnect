@@ -7,6 +7,7 @@ const { UPLOAD_DIR } = require('../config/env');
 const documentSchema = new mongoose.Schema({
   patient: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   appointment: { type: mongoose.Schema.Types.ObjectId, ref: 'Appointment', default: null },
+  uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },   // patient, or the doctor who shared it during a consultation
   title: { type: String, required: [true, 'Title is required'], trim: true, minlength: [2, 'Title must be at least 2 characters'], maxlength: 100 },
   originalName: { type: String, required: true },
   filename: { type: String, required: true },

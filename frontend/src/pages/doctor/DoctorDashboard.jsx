@@ -10,6 +10,7 @@ import AppointmentTable from '../../components/AppointmentTable';
 import Spinner from '../../components/ui/Spinner';
 import ErrorAlert from '../../components/ui/ErrorAlert';
 import EmptyState from '../../components/ui/EmptyState';
+import EarningsPanel from '../../components/EarningsPanel';
 import { todayStr } from '../../utils/format';
 
 export default function DoctorDashboard() {
@@ -42,6 +43,7 @@ export default function DoctorDashboard() {
             <div className="col-6 col-lg-3"><StatCard icon="bi-calendar-check" label="Confirmed" value={data.confirmed} color="info" to="/app/doctor/appointments" /></div>
             <div className="col-6 col-lg-3"><StatCard icon="bi-check2-circle" label="Completed" value={data.completed} color="success" to="/app/doctor/appointments" /></div>
           </div>
+          <EarningsPanel />
           <div className="d-flex justify-content-between align-items-center mb-2"><h5 className="mb-0">New appointment requests</h5><Link to="/app/doctor/appointments">View all</Link></div>
           {data.requests.length === 0 ? <div className="card"><EmptyState icon="bi-inbox" title="No pending requests">New patient bookings will appear here.</EmptyState></div> : (
             <AppointmentTable appointments={data.requests} role="doctor" renderActions={(a) => (

@@ -9,15 +9,14 @@ import { STATUS_COLORS, rupees } from '../../utils/format';
 // Ye data backend ke AGGREGATION pipelines se aata hai ($group, $lookup, $project).
 export default function AdminDashboard() {
   const { data, loading, error, reload } = useFetch(async () => {
-    const [summary, byDoctor, monthly] = await Promise.all([adminService.summary(), adminService.byDoctor(), adminService.monthly()]);
-    return { summary, byDoctor, monthly };
+    const [summary, byDoctor, monthly, health] = await Promise.all([adminService.summary(), adminService.byDoctor(), adminService.monthly(), adminService.systemHealth()]);
+    return { summary, byDoctor, monthly, health };
   }, []);
   if (loading) return <Spinner />;
   if (error) return <ErrorAlert message={error} onRetry={reload} />;
-  const { summary: s, byDoctor, monthly } = data;
+  const { summary: s, byDoctor, monthly, health } = data;
   const maxTotal = Math.max(1, ...byDoctor.map((r) => r.total));
   const maxMonth = Math.max(1, ...monthly.map((m) => m.total));
-  const totalRevenue = byDoctor.reduce((n, r) => n + r.revenue, 0);
 
   return (
     <>
@@ -26,7 +25,13 @@ export default function AdminDashboard() {
         <div className="col-6 col-lg-3"><StatCard icon="bi-people" label="Patients" value={s.users.patient} to="/app/admin/users" /></div>
         <div className="col-6 col-lg-3"><StatCard icon="bi-heart-pulse" label="Active doctors" value={s.activeDoctors} color="success" to="/app/admin/doctors" /></div>
         <div className="col-6 col-lg-3"><StatCard icon="bi-calendar-week" label="Appointments" value={s.appointments.total} color="info" to="/app/admin/appointments" /></div>
-        <div className="col-6 col-lg-3"><StatCard icon="bi-cash-stack" label="Est. revenue (top 10)" value={rupees(totalRevenue)} color="warning" /></div>
+        <div className="col-6 col-lg-3"><StatCard icon="bi-cash-stack" label="Gross payments" value={rupees(s.revenue?.gross || 0)} color="warning" /></div>
+      </div>
+      <div className="row g-3 mb-4">
+        <div className="col-6 col-lg-3"><StatCard icon="bi-percent" label="Platform fee earned" value={rupees(s.revenue?.platformFee || 0)} color="success" /></div>
+        <div className="col-6 col-lg-3"><StatCard icon="bi-arrow-counterclockwise" label="Refunded" value={rupees(s.revenue?.refunded || 0)} color="info" /></div>
+        <div className="col-6 col-lg-3"><StatCard icon="bi-hdd-network" label={`API · cache: ${health.cache || 'n/a'}`} value={health.success ? 'Healthy' : 'Down'} color={health.success ? 'success' : 'danger'} /></div>
+        <div className="col-6 col-lg-3"><StatCard icon="bi-speedometer" label={`Cache hit rate · ${health.memoryMb || 0} MB RAM`} value={`${Math.round((health.cacheHitRate || 0) * 100)}%`} color="primary" /></div>
       </div>
       <div className="row g-4">
         <div className="col-lg-4"><div className="card h-100"><div className="card-body">

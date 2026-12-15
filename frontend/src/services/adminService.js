@@ -5,3 +5,7 @@ export const deleteUser = (id) => api.delete(`/users/${id}`).then((r) => r.data)
 export const summary = () => api.get('/reports/summary').then((r) => r.data);
 export const byDoctor = () => api.get('/reports/by-doctor').then((r) => r.data.rows);
 export const monthly = () => api.get('/reports/monthly').then((r) => r.data.rows);
+export const auditLogs = (params) => api.get('/audit', { params }).then((r) => r.data);
+export const auditSummary = () => api.get('/audit/summary').then((r) => r.data.rows);
+export const systemHealth = () => api.get('/health/ready', { validateStatus: () => true }).then((r) => r.data);
+export const verifyPrescription = (code) => api.get(`/prescriptions/verify/${encodeURIComponent(code)}`).then((r) => r.data);

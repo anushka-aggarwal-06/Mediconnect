@@ -16,6 +16,10 @@ export default function DoctorsPage() {
   const specialization = params.get('specialization') || '';
   const sort = params.get('sort') || 'rating';
   const maxFee = params.get('maxFee') || '';
+  const city = params.get('city') || '';
+  const language = params.get('language') || '';
+  const minRating = params.get('minRating') || '';
+  const availableOn = params.get('availableOn') || '';
   const page = Number(params.get('page')) || 1;
 
   const setParam = (key, value) => setParams((prev) => {
@@ -30,9 +34,10 @@ export default function DoctorsPage() {
   useEffect(() => { if (debounced !== q) setParam('q', debounced); /* eslint-disable-next-line */ }, [debounced]);
 
   const specs = useFetch(() => doctorService.specializations(), []);
+  const opts = useFetch(() => doctorService.filters(), []);   // cities + languages for the drop-downs
   const { data, loading, error, reload } = useFetch(
-    () => doctorService.list({ q: q || undefined, specialization: specialization || undefined, sort, maxFee: maxFee || undefined, page, limit: 6 }),
-    [q, specialization, sort, maxFee, page],
+    () => doctorService.list({ q: q || undefined, specialization: specialization || undefined, sort, maxFee: maxFee || undefined, city: city || undefined, language: language || undefined, minRating: minRating || undefined, availableOn: availableOn || undefined, page, limit: 6 }),
+    [q, specialization, sort, maxFee, city, language, minRating, availableOn, page],
   );
 
   return (
@@ -47,6 +52,13 @@ export default function DoctorsPage() {
           <option value="">Any fee</option><option value="500">Up to ₹500</option><option value="800">Up to ₹800</option><option value="1000">Up to ₹1000</option></select></div>
         <div className="col-12 col-lg-3"><select className="form-select" aria-label="Sort" value={sort} onChange={(e) => setParam('sort', e.target.value)}>
           <option value="rating">Sort: Top rated</option><option value="fee_asc">Sort: Fee low to high</option><option value="fee_desc">Sort: Fee high to low</option><option value="experience">Sort: Most experienced</option></select></div>
+        <div className="col-6 col-lg-3"><select className="form-select" aria-label="City" value={city} onChange={(e) => setParam('city', e.target.value)}>
+          <option value="">All cities</option>{(opts.data?.cities || []).map((c) => <option key={c} value={c}>{c}</option>)}</select></div>
+        <div className="col-6 col-lg-3"><select className="form-select" aria-label="Language" value={language} onChange={(e) => setParam('language', e.target.value)}>
+          <option value="">Any language</option>{(opts.data?.languages || []).map((l) => <option key={l} value={l}>{l}</option>)}</select></div>
+        <div className="col-6 col-lg-3"><select className="form-select" aria-label="Minimum rating" value={minRating} onChange={(e) => setParam('minRating', e.target.value)}>
+          <option value="">Any rating</option><option value="4">4.0 and above</option><option value="4.5">4.5 and above</option></select></div>
+        <div className="col-6 col-lg-3"><input type="date" className="form-control" aria-label="Available on" title="Show only doctors with a free slot on this date" min={new Date().toLocaleDateString('en-CA')} value={availableOn} onChange={(e) => setParam('availableOn', e.target.value)} /></div>
       </div></div>
 
       <ErrorAlert message={error} onRetry={reload} />

@@ -289,7 +289,7 @@ test('doctor profile and availability management', async () => {
   assert.deepStrictEqual(av.data.doctor.availability, [{ day: 1, slots: ['09:00'] }, { day: 2, slots: ['14:00', '15:00'] }]);
   assert.strictEqual((await call('PUT', '/doctors/me/availability', { availability: [{ day: 1, slots: ['9am'] }] }, S.doctorToken)).status, 400);
   assert.strictEqual((await call('PUT', '/doctors/me/availability', { availability: 'x' }, S.doctorToken)).status, 400);
-  assert.strictEqual((await call('GET', `/doctors/${S.cardio.id}/slots?date=${S.date}`)).data.slots.length, 1);           // Monday now has 1 slot
+  assert.strictEqual((await call('GET', `/doctors/${S.cardio.id}/slots?date=${S.date}`)).data.slots.filter((s) => !s.booked).length, 1);           // Monday now has 1 slot
   await call('PUT', '/doctors/me/availability', { availability: [1, 2, 3, 4, 5, 6].map((day) => ({ day, slots: ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00'] })) }, S.doctorToken);
 });
 

@@ -1,0 +1,22 @@
+# Render Blueprint: "New -> Blueprint" creates the API (with WebSocket support) from this file.
+services:
+  - type: web
+    name: mediconnect-api
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: MONGODB_URI, sync: false }          # MongoDB Atlas connection string
+      - { key: REDIS_URL, sync: false }            # Render Key Value / Upstash Redis URL
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: ENCRYPTION_KEY, sync: false }       # 64 hex chars
+      - { key: PDF_SIGNING_SECRET, generateValue: true }
+      - { key: CLIENT_URL, sync: false }           # your Vercel URL
+      - { key: PUBLIC_URL, sync: false }
+      - { key: PAYMENT_PROVIDER, value: mock }
+      - { key: TURN_URLS, sync: false }            # turn:... from Metered / Twilio / coturn
+      - { key: TURN_USERNAME, sync: false }
+      - { key: TURN_CREDENTIAL, sync: false }
