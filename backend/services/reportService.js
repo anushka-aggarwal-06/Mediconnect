@@ -1,17 +1,19 @@
 // AGGREGATION PIPELINES: reports ke liye ($group, $lookup, $unwind, $project, $sort).
-const { User, Doctor, Appointment, MedicalDocument } = require('../models');
+const { User, Doctor, Appointment, MedicalDocument, Payment } = require('../models');
 
 async function summary() {
-  const [roles, byStatus, doctors, documents] = await Promise.all([
+  const [roles, byStatus, doctors, documents, money] = await Promise.all([
     User.aggregate([{ $group: { _id: '$role', count: { $sum: 1 } } }]),
     Appointment.statusStats(),
     Doctor.countDocuments({ isActive: true }),
     MedicalDocument.countDocuments(),
+    Payment.aggregate([{ $match: { status: { $in: ['paid', 'refunded', 'partial_refund'] } } }, { $group: { _id: null, gross: { $sum: '$amount' }, refunded: { $sum: '$refundAmount' }, platformFee: { $sum: '$platformFee' }, count: { $sum: 1 } } }]),
   ]);
   const users = Object.fromEntries(roles.map((r) => [r._id, r.count]));
   const statuses = Object.fromEntries(byStatus.map((s) => [s._id, s.count]));
   const total = byStatus.reduce((n, s) => n + s.count, 0);
-  return { users: { patient: users.patient || 0, doctor: users.doctor || 0, admin: users.admin || 0 }, activeDoctors: doctors, documents, appointments: { total, byStatus: statuses } };
+  return { users: { patient: users.patient || 0, doctor: users.doctor || 0, admin: users.admin || 0 }, activeDoctors: doctors, documents, appointments: { total, byStatus: statuses },
+    revenue: { payments: money[0]?.count || 0, gross: money[0]?.gross || 0, refunded: money[0]?.refunded || 0, platformFee: money[0]?.platformFee || 0 } };
 }
 
 // Har doctor ke kitne appointments, kitne complete, aur estimated revenue (completed x fee)
