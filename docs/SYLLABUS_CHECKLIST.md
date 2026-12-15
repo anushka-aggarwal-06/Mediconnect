@@ -1,97 +1,93 @@
-# MediConnect – Syllabus Checklist & Viva Guide (Units 5, 6, 7)
+# MediConnect v3 - Syllabus and Project-Brief Coverage
 
-"Verified" = covered by an automated test that was actually run (see README section 7). **Atlas itself was not tested**: all database tests ran on a local MongoDB server using the same Mongoose code.
+Project 17: *Telemedicine & Doctor Appointment Platform with Video Consults* (Hitbullseye MERN projects).
+Every topic of the 8 syllabus units is mapped to a real file you can open and explain in the viva.
 
-## Unit 5 – MongoDB & Mongoose
-| Concept | Where it is demonstrated | Verified by |
-|---|---|---|
-| MongoDB setup, Atlas connection | `backend/config/db.js`, `server.js` (server starts only after the DB connects), `.env.example` | local MongoDB (Atlas: your cluster, untested) |
-| CRUD operations | Doctors: `doctorController` create / list / update / remove. Appointments, documents, users: create, read, update, delete | api.test.js |
-| Mongoose setup, schemas, models | `backend/models/` (User, Doctor, Appointment, MedicalDocument) | models.test.js |
-| Schema validation | `required`, `minlength`, `min/max`, `match`, `enum`, custom validators in every model | models.test.js, api.test.js (400 + messages) |
-| Queries: find, findOne, findById | `doctorController.list` (find + filter), `User.findByEmailWithPassword` (findOne), `appointmentController` (findById) | api.test.js |
-| Populate | `doctors?...` populates `user`; appointments use a **nested populate** (appointment -> doctor -> user) | api.test.js |
-| Aggregation pipeline | `services/reportService.js`: `$group`, `$lookup`, `$unwind`, `$project`, `$sort`, `$substrBytes`; shown on the Admin overview | api.test.js (totals cross-checked with countDocuments) |
-| Indexing and performance | Doctor: compound `{specialization, fee}`, text index; Appointment: `{patient, date}`, `{doctor, status, date}`; Document: `{patient, createdAt}` | api.test.js reads the indexes from MongoDB |
-| Compound index | **Unique partial compound index** `{doctor, date, slot}` where `holdsSlot: true` - the database itself refuses a double booking, while cancelled slots can be reused | api.test.js (race of 2 simultaneous requests: one 201, one 409; direct insert is rejected) |
-| Middleware (pre / post hooks) | `User.pre('save')` hashes the password; `post('save')` error hooks turn duplicate keys into 409; `Doctor.pre('validate')` cleans availability; `Appointment.pre('validate')` sets `holdsSlot`; `MedicalDocument.pre('deleteOne')` deletes the file | models.test.js, api.test.js (file really removed from disk) |
-| Virtual properties | `User.initials`, `Doctor.availableDays`, `Appointment.isUpcoming`, `MedicalDocument.sizeLabel` | models.test.js |
-| Static and instance methods | statics: `User.findByEmailWithPassword`, `Doctor.specializations`, `Appointment.isSlotFree`, `Appointment.statusStats`; methods: `comparePassword`, `slotsForDay` | models.test.js, api.test.js |
-| Relationships; referencing vs embedding | **Referenced:** Doctor -> User, Appointment -> patient and doctor, Document -> patient and appointment. **Embedded:** Doctor.availability, Appointment.prescription | - |
-| Error handling, custom error classes, validation errors | `utils/errors.js` (AppError, NotFoundError, ConflictError...), `middleware/errorHandler.js` maps Mongoose ValidationError, CastError, duplicate key, JWT, Multer | models.test.js, api.test.js |
+## Unit 1 - Web fundamentals (CE-1)
+| Topic | Where in MediConnect |
+|---|---|
+| HTML, CSS, Dev Tools | `frontend/index.html`, `src/index.css`, Bootstrap 5 layout |
+| Git/GitHub | `.github/workflows/*` (CI/CD runs on every push) |
+| JavaScript, DOM, events, ES6 | all React code; `src/utils/*` (pure ES6 modules) |
+| Async JS, Fetch, Promises, async/await | `src/services/*` (Axios + async/await), `services/channels.js` (native `fetch`, `AbortSignal.timeout`) |
+| NPM, Node basics, package.json | `backend/package.json`, `frontend/package.json`, scripts (`dev`, `test`, `lint`) |
 
-## Unit 6 – React
-| Concept | Where | Verified by |
-|---|---|---|
-| Setup with Vite | `frontend/` (`vite.config.js`, `npm run dev`) | build + browser test |
-| JSX, components, functional components | every file in `components/` and `pages/` | frontend + browser tests |
-| Props and state | `DoctorCard(doctor)`, `Pagination(pagination, onPage)`, `AppointmentTable(appointments, role, renderActions)`; state with `useState` in forms and pages | frontend tests |
-| useState, useEffect | forms; `useFetch`; debounced search; slot reset when the date changes; cleanup flags | browser test |
-| Event handling, forms, controlled components | `LoginPage`, `RegisterPage`, `DoctorFormModal` (`value` + `onChange`, `preventDefault`) | browser test |
-| Conditional rendering | `ConfirmModal`, `Modal` (`show`), loading / error / empty states, role-based buttons | frontend + browser tests |
-| Lists and keys | doctor cards, appointment rows, slots, medicines (`key=`) | browser test |
-| useContext | `useAuth()`, `useToast()` | browser test |
-| useReducer | `AuthContext` (`authReducer`: SET_SESSION, UPDATE_USER, LOGOUT), `ToastContext` (ADD, REMOVE) | frontend tests (reducer) |
-| Custom hooks | `useFetch`, `useDebounce`, `usePagination` | browser test |
-| React Router, route parameters, nested routes | `routes/AppRoutes.jsx`: `/doctors/:id`, `/app/doctor/appointments/:id`; layouts with `<Outlet />`; `RoleGuard` nested guard | frontend + browser tests |
-| API integration (Axios) | `services/api.js` and one service per resource | browser test |
-| State management, Context API, prop drilling | Login state lives in Context, so `Navbar`, `Sidebar`, `DashboardLayout` and pages read the user without receiving it through every component in between (that is how prop drilling is avoided). One-level prop passing example: `DashboardLayout -> Sidebar(role, open, onNavigate)` | - |
-| Styling | Bootstrap 5 + Bootstrap Icons + `index.css` (Tailwind is not used) | browser test (desktop and mobile) |
+## Unit 2 - Node.js fundamentals and core modules
+| Topic | Where |
+|---|---|
+| Event loop, REPL, global objects | `server.js` (SIGTERM graceful shutdown, `process`), timers in `reminderJob.js` |
+| CommonJS vs ES modules | backend = CommonJS (`require`), frontend = ES modules (`import`) |
+| **fs, path** | `middleware/upload.js`, `models/MedicalDocument.js`, `config/logger.js` (log folder) |
+| **Streams, Buffers** | prescription PDF **streamed** into the response (`services/pdfService.js`); `utils/crypto.js` uses Buffers; `gateway/gateway.js` pipes request/response streams |
+| **http module, creating a server** | `server.js` (`http.createServer(app)`), **`gateway/gateway.js` and `notification-service/server.js` are written with only the core `http` + `net` modules** |
+| **Events, EventEmitter** | `events/eventBus.js` (booking events -> notifications) |
+| Error handling | `middleware/errorHandler.js`, `utils/errors.js` |
+| npm packages, scripts, dependencies | `package.json` (dependencies vs devDependencies) |
 
-## Unit 7 – Full-stack integration
-| Concept | Where | Verified by |
-|---|---|---|
-| React <-> Express | Axios services -> `/api/*` -> Express routes | browser test |
-| CORS | `backend/app.js` (allow-list from `CLIENT_URL`, local origins in development) | api.test.js indirectly; README |
-| Environment variables (dotenv) | `backend/config/env.js`, `.env.example` (both apps) | server start |
-| Proxy | `frontend/vite.config.js` proxies `/api` and `/uploads` to port 5001 | browser test |
-| Authentication flow, JWT generation and storage | login -> `utils/token.js` signs `{id, role}` -> `localStorage` (`mc_token`) -> Axios request interceptor adds the header | api.test.js, browser test |
-| Auth Context, login, logout | `context/AuthContext.jsx` (restores the session from `/auth/me`, reacts to expired tokens through the response interceptor) | browser test |
-| Protected routes, role-based UI | `ProtectedRoute`, `RoleGuard`, role-specific `Sidebar` menus; server side `protect` + `authorize` | frontend + api + browser tests |
-| Full-stack CRUD | Admin -> Doctors (create / edit / deactivate / delete with confirm and error messages) | api + browser tests |
-| Loading, error and empty states | `Spinner`, `ErrorAlert` (with Retry), `EmptyState` on every list | browser test |
-| File upload with progress | `PatientDocuments`: FormData + `onUploadProgress` -> progress bar; backend Multer (type and size limits) | api.test.js, browser test (progress bar itself is shown only while uploading) |
-| Search, filters, frontend pagination | `DoctorsPage` (search, specialization, max fee, sort, page - kept in the URL), `Pagination` component + backend `skip/limit` | api + browser tests |
-| Form validation | `utils/validators.js` (client) + Mongoose and `utils/validators.js` (server) | frontend tests, api.test.js |
-| User-friendly errors, UX | `getErrorMessage`, toasts, confirm modals, debounce, responsive sidebar | browser test |
-| Integration testing, debugging | `backend/tests/api.test.js`, `e2e/ui_e2e.py` | run results in README |
+## Unit 3 - Frontend basics, project and debugging
+| Topic | Where |
+|---|---|
+| Bootstrap, component styling, reusable UI | `components/ui/*`, `DoctorCard`, `Modal`, `CheckoutModal` |
+| JSON, Fetch/Axios | `services/api.js` (interceptors) |
+| Frontend testing | `src/test/*.test.jsx` (Vitest + React Testing Library) |
+| Polishing UI/UX | loading/empty/error states, toasts, notification bell, countdown timer |
+| **Debugging Node apps, ESLint, logging** | `backend/eslint.config.js`, `frontend/eslint.config.js` (`npm run lint`); **Winston + Morgan** structured logs with request ids (`config/logger.js`, `middleware/requestLogger.js`) |
 
-## How the pieces talk (booking example)
-1. `DoctorDetailPage` -> `handleBook()` validates the form, then calls `appointmentService.book()`.
-2. Axios adds `Authorization: Bearer <token>` and sends `POST /api/appointments`.
-3. Express: helmet -> cors -> `express.json()` -> logger -> sanitize -> route -> `protect` (verifies JWT, loads user) -> `authorize('patient')` -> `validate(checkBooking)`.
-4. `appointmentController.book` -> `appointmentService.book`: doctor exists, date not past, slot in the doctor's availability, slot free, then `Appointment.create`.
-5. MongoDB: the unique partial index guarantees no duplicate even if two requests arrive together.
-6. JSON response `201` (or `409` with a message) -> the page shows a toast and navigates to My Appointments.
+## Unit 4 - Express.js and REST APIs
+| Topic | Where |
+|---|---|
+| Middleware (built-in, custom, error) | `middleware/requestLogger.js` (request id), `rateLimit.js`, `sanitize.js`, `validate.js`, `errorHandler.js` |
+| Routing, route params, query params, body parsing | `routes/*`, `controllers/doctorController.js` (filters, sort, pagination) |
+| REST design, CRUD, status codes (201, 400, 401, 403, 404, 409, 429, 502, 503) | all controllers |
+| Validation, sanitization | `utils/validators.js`, `middleware/sanitize.js` (NoSQL-injection keys removed) |
+| JWT, password hashing, auth + role middleware, protected routes | `middleware/auth.js`, `models/User.js` (bcrypt) |
+| **File upload (Multer), cloud storage introduction** | `middleware/upload.js`, consult file sharing; S3 private bucket + signed URLs described in `README` (deployment) |
+| Testing APIs with Postman | `docs/MediConnect.postman_collection.json` |
 
-## Viva questions (short answers)
-1. **MongoDB kya hai?** NoSQL document database; data JSON jaise documents me collections me store hota hai.
-2. **Mongoose kyun?** ODM hai: schema, validation, hooks, populate deta hai; JS objects aur MongoDB documents ke beech bridge.
-3. **Schema aur Model?** Schema structure + rules batata hai; Model us schema se collection ke saath kaam karne wali class hai.
-4. **Referencing vs Embedding?** Reference = doosre document ka `_id` rakhna (User, Doctor alag). Embedding = data usi document ke andar (availability, prescription, kyunki wo sirf usi ke hain).
-5. **Populate kya karta hai?** Reference wale `_id` ko asli document se replace karta hai (appointment ke andar doctor aur user ka naam).
-6. **Aggregation pipeline?** Stages ki chain (`$group`, `$lookup`...) jisme data ek stage se doosre me jata hai; hum reports (doctor wise count, revenue) banate hain.
-7. **Index kyun?** Search fast karne ke liye. Compound index kai fields par; **unique partial index** ne hamare project me double booking database level par roki.
-8. **Partial index kyun?** Cancelled appointment ka slot dobara book hona chahiye, isliye unique rule sirf `holdsSlot: true` documents par lagta hai.
-9. **Pre aur post hooks?** Operation se pehle / baad chalne wale functions: `pre('save')` password hash karta hai; `post('save')` duplicate error ko 409 me badalta hai.
-10. **Virtual?** Database me store nahi hota, calculate hota hai (`initials`, `sizeLabel`).
-11. **Static vs method?** Static model par (`Appointment.isSlotFree`), method ek document par (`user.comparePassword`).
-12. **Validation error kahan se aata hai?** Mongoose schema rules se; errorHandler use 400 aur messages ki list me badal deta hai.
-13. **CastError?** Galat `ObjectId` (jaise `/doctors/abc`) par aata hai; hum 400 dete hain.
-14. **Password hashing?** bcrypt salt ke saath one-way hash; sirf hash store hota hai, `select: false` se query me bhi nahi aata.
-15. **JWT kaise kaam karta hai?** Login par server `{id, role}` sign karke token deta hai; client har request me header me bhejta hai; server secret se verify karta hai.
-16. **401 vs 403?** 401 = login nahi / token galat; 403 = login hai par permission nahi.
-17. **NoSQL injection?** `{"$gt": ""}` jaise operators body me bhejna. Hamara sanitize middleware `$` wale keys hata deta hai.
-18. **CORS kya hai? Proxy kyun?** Browser dusre origin ke response ko tabhi padhne deta hai jab server allow kare. Development me Vite proxy `/api` ko backend tak bhejta hai, isliye CORS ki dikkat nahi aati.
-19. **useReducer kab?** Jab state ke kai actions ho (login, logout, update). `AuthContext` aur `ToastContext` me use hua.
-20. **Context API aur prop drilling?** Prop drilling = data beech ke components se pass karna. Context se user seedha Navbar, Sidebar, pages me milta hai.
-21. **Custom hook?** Reusable logic wala function jo `use` se shuru hota hai (`useFetch`: data, loading, error).
-22. **Protected route aur role guard?** Client side UI guard (login / role check). Asli security server ke `protect` + `authorize` me hai.
-23. **Nested routes aur `Outlet`?** Parent layout (sidebar) fixed rehta hai, child page `<Outlet />` me badalta hai.
-24. **Upload progress kaise?** Axios `onUploadProgress` loaded/total deta hai; usse progress bar ki width set hoti hai. (`fetch` me ye nahi hota.)
-25. **Documents static folder me kyun nahi?** Private reports hain. Download endpoint token check karta hai (owner, us appointment ka doctor, admin).
-26. **Pagination kaise?** Frontend `?page=2&limit=6` bhejta hai; backend `skip/limit` lagata hai aur `{page, pages, total}` wapas deta hai.
-27. **Debounce kyun?** Har key par API call na ho; typing rukne ke 400ms baad hi search chalta hai.
-28. **Duplicate booking kaise roki?** Do layers: service me slot free check (friendly message), aur database ka unique partial index (race condition me bhi 409).
-29. **Controller aur service me fark?** Controller request/response sambhalta hai; service me business rules hain (booking rules, reports).
-30. **Atlas aur local MongoDB me kya fark?** Atlas cloud hosted hai (connection string `mongodb+srv://`), local aapke computer par. Code same hai, sirf `MONGODB_URI` badalta hai.
+## Unit 5 - MongoDB and Mongoose (CE-2)
+Schemas/models/validation (`models/*`), CRUD, `populate` (nested), **aggregation** (`reportService.js`, `doctorController.earnings`, `auditController.summary`), **indexes** (unique partial compound index on appointments, unique `{doctor,startAt}` on slots, TTL indexes on notifications and audit log), middleware (`pre('validate')`, `pre('deleteOne')`, error `post('save')`), virtuals, static + instance methods, referencing vs embedding (prescription embedded; patient/doctor referenced), custom errors, **field-level encryption via getters/setters** (`utils/crypto.js`).
+
+## Unit 6 - React fundamentals
+Components, props, state, hooks (`useState`, `useEffect`, `useRef`, `useMemo`, `useCallback`, **useReducer** in AuthContext), custom hooks (`useFetch`, `useDebounce`, `usePagination`), controlled forms, conditional rendering, lists + keys, **Context API** (`AuthContext`, `ToastContext`), React Router (route params, nested routes, protected + role routes), Axios integration, cleanup functions (timers, sockets, camera tracks in `VideoConsult.jsx`).
+
+## Unit 7 - Full-stack integration
+CORS (`app.js`), environment variables (`config/env.js`, `.env.example`), Vite proxy (`vite.config.js`, including WebSocket), JWT storage + Auth context, protected/role-based UI, CRUD full stack, loading/error states, **file upload with progress bar** (`consultService.uploadFile`), search/filters/pagination, form validation, integration + e2e tests (`backend/tests/api*.test.js`, `e2e/`).
+
+## Unit 8 - Advanced backend and DevOps (this is what v3 adds)
+| Topic | Where |
+|---|---|
+| **Microservices basics** | `notification-service/` is a separate process; the API calls it over HTTP (`services/channels.js`) and falls back to in-process delivery |
+| **API gateway** | `gateway/gateway.js` - single entry point, routing table, rate limit, request id, WebSocket proxy |
+| **Service discovery** | services register at `POST /_registry/register` and send heartbeats; gateway health-checks and round-robins (`/_gateway/status`) |
+| **Logging, Winston/Morgan, structured logging** | `config/logger.js`, `middleware/requestLogger.js` (JSON lines, `logs/app.log`, `logs/error.log`) |
+| **Caching, Redis, cache strategies** | `config/cache.js` - cache-aside + TTL + invalidate-on-write; Redis with in-memory fallback; also backs the rate limiter |
+| **Docker basics, Dockerfile, Compose** | `backend/Dockerfile`, `frontend/Dockerfile` (multi-stage), `docker-compose.yml` (mongo, redis, api, gateway, notification, frontend, optional coturn) |
+| **CI/CD, GitHub Actions, deploy workflow** | `.github/workflows/ci.yml` (lint, unit, integration, build, docker build), `deploy.yml` (Render + Vercel) |
+| Deployment, cloud platforms, environment configs | `render.yaml`, `frontend/vercel.json`, `.env.example`, `.env.docker.example` |
+
+## Project-brief requirements (Project 17 PDF)
+| Requirement | Status / file |
+|---|---|
+| Doctor discovery by specialisation, city, language, fee, rating, next-available slot | `doctorController.list`, `slotService.nextAvailable`, `DoctorsPage.jsx` |
+| Availability builder: weekly schedule, slot duration, leaves, buffer | `DoctorAvailability.jsx`, `PUT /doctors/me/schedule`, `utils/slots.js` |
+| Slot generation from recurring rules, **time-zone safe** (DST) | `utils/timezone.js`, `services/slotService.js`; DST gap and overlap are unit tested |
+| **Double-booking prevention** | atomic compare-and-set on `Slot` + unique `{doctor,startAt}` index + partial unique index on appointments |
+| Hold -> pay -> confirm (payment verified, transaction-safe) | `POST /appointments/hold`, `/payments/order`, `/appointments/:id/confirm`; MongoDB transaction when on a replica set (Atlas) |
+| Payment (Razorpay/Stripe) | `paymentService.js`: Razorpay orders/refunds + HMAC signature verification; **mock gateway** for the demo |
+| Rescheduling and cancellation policy | `PATCH /reschedule` (max 2, not within 2 h), `PATCH /cancel` + refund 100% / 50% / 0% (`utils/cancellationPolicy.js`) |
+| **Video consultation: WebRTC + Socket.io signalling + STUN/TURN** | `sockets/signaling.js`, `VideoConsult.jsx`, `utils/signing.js` (short-lived coturn credentials) |
+| Chat, file sharing, **waiting room** | `consult:admit` flow, `chat:message`, `POST /consults/:id/files` |
+| Short-lived room token after verifying both parties | `POST /consults/:id/token` |
+| Digital prescription, medicine database, **signed PDF** | `Medicine` model + autocomplete, `pdfService.js` (pdfkit), HMAC signature, public `/verify/:code` |
+| Patient health record vault (allergies, history timeline) | `HealthRecord`, `PatientRecords.jsx`, `GET /records/me` (own data only) |
+| **Field-level encryption** of sensitive data | AES-256-GCM (`utils/crypto.js`) on reason, notes, prescription, allergies, conditions, history, chat |
+| **Audit log** + access control + retention | `AuditLog` (TTL), `auditService.js`, admin `AdminAuditLogs.jsx` |
+| Notifications: email, SMS, in-app reminders | `notificationService.js`, `channels.js` (SMTP / Twilio / MSG91 / mock), `reminderJob.js` (node-cron), `NotificationBell.jsx` |
+| Doctor dashboard: earnings + consultation history | `EarningsPanel.jsx`, `GET /doctors/me/earnings` |
+| Deployment blueprint (HTTPS, TURN, private files, backups, retention) | `README.md` section "Deployment" |
+
+### Honest scope notes (say these confidently in the viva)
+* Frontend is **React 18 + Vite in JavaScript** (the brief suggests TypeScript/Redux Toolkit; the syllabus teaches Context API + Bootstrap, which is what we use).
+* Payments run in **mock mode** by default so no real money or keys are needed; Razorpay mode is implemented and enabled with two environment variables.
+* Email/SMS use **mock providers** by default (messages are logged and shown in the notification-service outbox); real SMTP/Twilio/MSG91 are enabled via `.env`.
+* The "two different networks" TURN proof must be done on the deployed site with a real TURN server (Metered, Twilio or the included coturn profile).
